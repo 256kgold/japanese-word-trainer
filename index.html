@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>日语词汇训练场 · 情侣学习版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(145deg, #f1f9f0 0%, #e2f0e0 100%);
+            font-family: 'Segoe UI', 'Noto Sans JP', 'PingFang SC', Roboto, sans-serif;
+            padding: 20px 16px 48px;
+            min-height: 100vh;
+        }
+        .master-container { max-width: 1100px; margin: 0 auto; }
+        .dojo-header { text-align: center; margin-bottom: 28px; }
+        .dojo-header h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #2b5e2a, #4c8b3c);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .stats-panel {
+            background: white;
+            border-radius: 48px;
+            padding: 18px 24px;
+            margin-bottom: 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        }
+        .score-board {
+            background: #eef4ea;
+            padding: 8px 22px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1.3rem;
+            color: #2c6e2a;
+        }
+        .btn-reset, .btn-hint {
+            border: none;
+            padding: 10px 26px;
+            border-radius: 50px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-reset { background: #f7b05e; }
+        .btn-reset:hover { transform: scale(0.96); }
+        .btn-hint { background: #3f7e3a; }
+        .btn-hint:hover { transform: scale(0.96); }
+        .quiz-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 20px;
+        }
+        .word-card {
+            background: white;
+            border-radius: 28px;
+            padding: 18px 20px;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.05);
+            border: 1px solid #e2f0df;
+            transition: 0.2s;
+        }
+        .word-card:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(60,90,40,0.12); }
+        .chinese-phrase {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: #1d3e1a;
+            margin-bottom: 14px;
+            border-left: 6px solid #6fbf4c;
+            padding-left: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .input-group { display: flex; gap: 12px; margin: 14px 0 10px; flex-wrap: wrap; }
+        .word-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1.8px solid #d0e2ca;
+            border-radius: 44px;
+            font-size: 0.95rem;
+            font-family: 'Noto Sans JP', monospace;
+        }
+        .word-input:focus { outline: none; border-color: #6fbf4c; }
+        .submit-btn {
+            background: #4c9f3c;
+            border: none;
+            padding: 0 22px;
+            border-radius: 44px;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .submit-btn:disabled { background: #a8c9a0; cursor: default; }
+        .feedback-message {
+            margin-top: 12px;
+            padding: 8px 14px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+        }
+        .feedback-correct { background: #e0f5e6; color: #1f6e43; }
+        .feedback-wrong { background: #ffe6e2; color: #bc3900; }
+        .feedback-info { background: #eef2ff; color: #2c5282; }
+        .legend {
+            text-align: center;
+            margin-top: 32px;
+            font-size: 0.75rem;
+            color: #66835e;
+            background: #f0f7ec;
+            width: fit-content;
+            margin: 30px auto 0;
+            padding: 8px 20px;
+            border-radius: 60px;
+        }
+        @media (max-width: 740px) {
+            .quiz-grid { grid-template-columns: 1fr; }
+            .stats-panel { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+<div class="master-container">
+    <div class="dojo-header">
+        <h1>📖 日本語単語トレーニング 🥋</h1>
+        <p style="color:#4a6b3f; margin-top:8px;">✨ 中文 → 日语 ｜ 默写强化 ｜ 智能匹配 ✨</p>
+    </div>
+    <div class="stats-panel">
+        <div class="score-board">🏆 掌握 <span id="scoreCount">0</span> / <span id="totalCount">20</span></div>
+        <div style="display: flex; gap: 12px;">
+            <button class="btn-reset" id="fullResetBtn">🔄 重新洗牌</button>
+            <button class="btn-hint" id="hintBtn">🔍 显示答案提示</button>
+        </div>
+    </div>
+    <div id="quizContainer" class="quiz-grid"></div>
+    <div class="legend">💡 可输入汉字/假名（例：「来週」或「来週（らいしゅう）」）✓ 答错可继续尝试直到掌握</div>
+</div>
+<script>
+    const MASTER_WORDS = [
+        { chinese: "下周", japanese: "来週（らいしゅう）" },
+        { chinese: "今天早上", japanese: "今朝（けさ）" },
+        { chinese: "迟到", japanese: "遅刻（ちこく）" },
+        { chinese: "昨天", japanese: "昨日（きのう）" },
+        { chinese: "旅行", japanese: "旅行（りょこう）" },
+        { chinese: "休息", japanese: "休みます（やすみます）" },
+        { chinese: "星期五", japanese: "金曜日（きんようび）" },
+        { chinese: "考试", japanese: "試験（しけん）" },
+        { chinese: "每天", japanese: "毎日（まいにち）" },
+        { chinese: "学习", japanese: "勉強します（べんきょうします）" },
+        { chinese: "星期二", japanese: "火曜日（かようび）" },
+        { chinese: "出差", japanese: "出張（しゅっちょう）" },
+        { chinese: "学校", japanese: "学校（がっこう）" },
+        { chinese: "现在", japanese: "今（いま）" },
+        { chinese: "上午", japanese: "午前（ごぜん）" },
+        { chinese: "起床", japanese: "起きます（おきます）" },
+        { chinese: "明天", japanese: "明日（あした）" },
+        { chinese: "下午", japanese: "午後（ごご）" },
+        { chinese: "工作", japanese: "仕事（しごと）" },
+        { chinese: "睡觉", japanese: "寝ます（ねます）" }
+    ];
+
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function getDisplayMain(correctFull) {
+        return correctFull.split('（')[0];
+    }
+
+    function isMatching(userAnswer, correctFull) {
+        if (!userAnswer) return false;
+        const rawUser = userAnswer.trim();
+        if (rawUser === "") return false;
+        const correctMain = correctFull.split('（')[0];
+        if (rawUser === correctMain) return true;
+        const stripParentheses = (str) => str.replace(/[（(][^）)]*[）)]/g, '').trim();
+        const userStripped = stripParentheses(rawUser);
+        const correctStripped = stripParentheses(correctFull);
+        if (userStripped === correctStripped) return true;
+        return false;
+    }
+
+    let currentWords = [], wordStatus = [], userInputsCache = [];
+    const quizContainer = document.getElementById('quizContainer');
+    const scoreCountSpan = document.getElementById('scoreCount');
+    const totalCountSpan = document.getElementById('totalCount');
+
+    function updateStats() {
+        const total = currentWords.length;
+        const mastered = wordStatus.filter(v => v === true).length;
+        scoreCountSpan.innerText = mastered;
+        totalCountSpan.innerText = total;
+    }
+
+    function renderCards() {
+        if (!quizContainer) return;
+        quizContainer.innerHTML = '';
+        for (let i = 0; i < currentWords.length; i++) {
+            const word = currentWords[i];
+            const isMastered = wordStatus[i];
+            const card = document.createElement('div');
+            card.className = 'word-card';
+            const chineseDiv = document.createElement('div');
+            chineseDiv.className = 'chinese-phrase';
+            chineseDiv.innerHTML = `<span>${word.chinese}</span><span style="font-size:0.7rem;background:#eef3ea;padding:2px 10px;border-radius:50px">#${i+1}</span>`;
+            const inputGroup = document.createElement('div');
+            inputGroup.className = 'input-group';
+            const inputField = document.createElement('input');
+            inputField.type = 'text';
+            inputField.className = 'word-input';
+            inputField.placeholder = '输入日语 (来週 / 勉強します)';
+            inputField.value = userInputsCache[i] || '';
+            if (isMastered) { inputField.disabled = true; inputField.placeholder = '已掌握 ✔️'; }
+            const submitBtn = document.createElement('button');
+            submitBtn.innerText = isMastered ? '已掌握 ✓' : '提交';
+            submitBtn.className = 'submit-btn';
+            if (isMastered) submitBtn.disabled = true;
+            inputGroup.appendChild(inputField);
+            inputGroup.appendChild(submitBtn);
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'feedback-message';
+            if (isMastered) {
+                feedbackDiv.innerHTML = `✅ 已掌握 · ${getDisplayMain(word.japanese)}`;
+                feedbackDiv.classList.add('feedback-correct');
+            } else {
+                feedbackDiv.innerHTML = `✏️ 输入日语后点击提交`;
+                feedbackDiv.classList.add('feedback-info');
+            }
+            card.appendChild(chineseDiv);
+            card.appendChild(inputGroup);
+            card.appendChild(feedbackDiv);
+            quizContainer.appendChild(card);
+            const idx = i;
+            const handleSubmit = () => {
+                if (wordStatus[idx]) return;
+                const inputVal = inputField.value.trim();
+                userInputsCache[idx] = inputVal;
+                const correctFull = currentWords[idx].japanese;
+                const correctMatch = isMatching(inputVal, correctFull);
+                if (correctMatch) {
+                    wordStatus[idx] = true;
+                    inputField.disabled = true;
+                    submitBtn.disabled = true;
+                    submitBtn.innerText = '已掌握 ✓';
+                    feedbackDiv.innerHTML = `🎉 正解！ 「${getDisplayMain(correctFull)}」`;
+                    feedbackDiv.className = 'feedback-message feedback-correct';
+                    updateStats();
+                } else {
+                    feedbackDiv.innerHTML = `❌ 不正确 · 正确答案：${getDisplayMain(correctFull)}  🔁 再试一次`;
+                    feedbackDiv.className = 'feedback-message feedback-wrong';
+                    inputField.focus();
+                }
+            };
+            submitBtn.onclick = handleSubmit;
+            inputField.onkeypress = (e) => { if (e.key === 'Enter') handleSubmit(); };
+            inputField.oninput = (e) => { if (!wordStatus[idx]) userInputsCache[idx] = e.target.value; };
+        }
+        updateStats();
+    }
+
+    function fullReset() {
+        currentWords = shuffleArray([...MASTER_WORDS]);
+        wordStatus = new Array(currentWords.length).fill(false);
+        userInputsCache = new Array(currentWords.length).fill('');
+        renderCards();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showHints() {
+        for (let i = 0; i < currentWords.length; i++) {
+            if (!wordStatus[i] && quizContainer.children[i]) {
+                const card = quizContainer.children[i];
+                const feedbackDiv = card.querySelector('.feedback-message');
+                const correctMain = getDisplayMain(currentWords[i].japanese);
+                const originalHTML = feedbackDiv.innerHTML;
+                feedbackDiv.innerHTML = `🔎 提示答案：${correctMain}`;
+                feedbackDiv.classList.add('feedback-info');
+                setTimeout(() => {
+                    if (feedbackDiv && !wordStatus[i] && feedbackDiv.innerHTML.includes('提示答案')) {
+                        feedbackDiv.innerHTML = originalHTML.includes('✏️') ? '✏️ 继续默写吧' : originalHTML;
+                    }
+                }, 3500);
+            }
+        }
+    }
+
+    function init() {
+        currentWords = shuffleArray([...MASTER_WORDS]);
+        wordStatus = new Array(currentWords.length).fill(false);
+        userInputsCache = new Array(currentWords.length).fill('');
+        renderCards();
+        document.getElementById('fullResetBtn').onclick = fullReset;
+        document.getElementById('hintBtn').onclick = showHints;
+        updateStats();
+    }
+    init();
+</script>
+</body>
+</html>
